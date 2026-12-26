@@ -1,0 +1,10 @@
+__pycache__/
+*.img
+*.zip
+*.bin
+*.pem
+*.ko
+*.lz4
+*.dtb
+/out/
+/inputs/

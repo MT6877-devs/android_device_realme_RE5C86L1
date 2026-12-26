@@ -1,0 +1,32 @@
+name: Device configuration
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: device/realme/RE5C86L1
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: really-yash/android_vendor_realme_RE5C86L1
+          ref: 0b9d31f1e20bafe5609db7476fcb26b01adadf50
+          path: vendor/realme/RE5C86L1
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: really-yash/android_device_realme_RE5C86L1-kernel
+          ref: 5f7ec4bd862e9eb0456d53bee35152fb9159d91e
+          path: device/realme/RE5C86L1-kernel
+          persist-credentials: false
+      - name: Check both products and import tools
+        run: |
+          make -f device/realme/RE5C86L1/tools/check.mk MODEL=RMX3870
+          make -f device/realme/RE5C86L1/tools/check.mk MODEL=RMX3869
+          python3 device/realme/RE5C86L1/tools/extract-images.py --help
+          python3 device/realme/RE5C86L1-kernel/import-kernel.py --help
+          cd vendor/realme/RE5C86L1
+          python3 -m unittest

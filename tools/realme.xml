@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<manifest>
+  <remote name="realme-p1" fetch="https://github.com/really-yash/" />
+  <project remote="realme-p1" path="device/realme/RE5C86L1" name="android_device_realme_RE5C86L1" revision="refs/heads/android-15.0" />
+  <project remote="realme-p1" path="device/realme/RE5C86L1-kernel" name="android_device_realme_RE5C86L1-kernel" revision="5f7ec4bd862e9eb0456d53bee35152fb9159d91e" upstream="refs/heads/android-15.0" />
+  <project remote="realme-p1" path="vendor/realme/RE5C86L1" name="android_vendor_realme_RE5C86L1" revision="0b9d31f1e20bafe5609db7476fcb26b01adadf50" upstream="refs/heads/android-15.0" />
+</manifest>
