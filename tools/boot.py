@@ -40,6 +40,7 @@ def unpack(frame):
     data = subprocess.run(["lz4", "-dc"], input=frame, stdout=subprocess.PIPE,
                           check=True).stdout
     files = {}
+    dev_dir = None
     pos = 0
     while True:
         hdr = data[pos:pos+110]
@@ -53,9 +54,15 @@ def unpack(frame):
         if name == "TRAILER!!!":
             require(not any(data[start:]), "unexpected extra archive")
             return files
+        pos = (start + size + 3) & ~3
+        # mkbootfs can emit dev/ from both the staging tree and ramdisk_node_list.
+        # Allow only the same empty directory with identical mode, uid and gid.
+        if name == "dev" and not size and (int(hdr[14:22], 16) & 0o170000) == 0o040000:
+            if dev_dir == hdr[14:38]:
+                continue
+            dev_dir = hdr[14:38]
         require(name not in files, f"duplicate ramdisk path {name}")
         files[name] = memoryview(data)[start:start+size]
-        pos = (start + size + 3) & ~3
 
 
 def fragments(data):

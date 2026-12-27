@@ -36,6 +36,25 @@ class DeviceTests(unittest.TestCase):
             with self.subTest(offset=at), self.assertRaises(ValueError):
                 boot.fragments(data)
 
+    def test_mkbootfs_duplicate_dev(self):
+        def entry(name, mode=0o40755, uid=0):
+            attrs = (1, mode, uid, 0, 1, 0, 0, 0, 0, 0, 0, len(name)+1, 0)
+            header = "070701" + "".join(f"{v:08x}" for v in attrs)
+            raw = (header+name).encode() + bytes(1)
+            return raw + bytes(-len(raw) % 4)
+
+        def parse(*entries):
+            data = b"".join(entries)+entry("TRAILER!!!")
+            with patch("boot.subprocess.run", return_value=subprocess.CompletedProcess([], 0, data)):
+                return boot.unpack(bytes.fromhex("02214c18"))
+
+        self.assertIn("init", parse(entry("dev"), entry("dev"), entry("init", 0o100755)))
+        for bad in (entry("dev", uid=1000), entry("dev", 0o100755), entry("dev", 0o40700)):
+            with self.assertRaisesRegex(ValueError, "duplicate"):
+                parse(entry("dev"), bad)
+        with self.assertRaisesRegex(ValueError, "duplicate"):
+            parse(entry("system"), entry("system"))
+
     def test_incomplete_ramdisk(self):
         with patch("boot.subprocess.run", return_value=subprocess.CompletedProcess([], 0, b"070701")):
             with self.assertRaisesRegex(ValueError, "newc"):
