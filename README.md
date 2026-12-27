@@ -1,11 +1,13 @@
 # Realme P1 5G and Narzo 70 5G
 
-Experimental Android 15 device tree for the Indian MT6877 variants on stock 15.0.0.940. **No ROM build, sideload or hardware boot has been validated. Do not flash these outputs.**
+Maintainer **Yash**
 
-| Phone | Model | AOSP lunch target |
+Experimental LineageOS 22.2 (Android 15) device tree for the Indian MT6877 variants on stock 15.0.0.940. **No ROM build, sideload or hardware boot has been validated. Do not flash these outputs.**
+
+| Phone | Model | LineageOS lunch target |
 | --- | --- | --- |
-| Realme P1 5G | RMX3870 | `aosp_RMX3870-aosp_current-userdebug` |
-| Realme Narzo 70 5G | RMX3869 | `aosp_RMX3869-aosp_current-userdebug` |
+| Realme P1 5G | RMX3870 | `lineage_RMX3870-bp1a-userdebug` |
+| Realme Narzo 70 5G | RMX3869 | `lineage_RMX3869-bp1a-userdebug` |
 
 Both products share `RE5C86L1`. They use separate firmware input directories because their DTBO trailers differ. The [kernel companion](https://github.com/really-yash/android_device_realme_RE5C86L1-kernel) imports the .940 kernel and first-stage modules. Its source manifest pins Realme's older 6.6.30 release for comparison with the shipped 6.6.82 kernel. The [vendor companion](https://github.com/really-yash/android_vendor_realme_RE5C86L1) imports stock vendor, ODM and all three DLKM images. Keep these files private.
 
@@ -14,15 +16,15 @@ Both products share `RE5C86L1`. They use separate firmware input directories bec
 Use an [AOSP Linux build host](https://source.android.com/docs/setup/start/requirements) with repo, Python 3.9+ and lz4. From a new working directory run
 
 ```sh
-repo init -u https://android.googlesource.com/platform/manifest -b android-15.0.0_r36 --depth=1
+repo init -u https://github.com/LineageOS/android.git -b lineage-22.2 --depth=1 --git-lfs
 mkdir -p .repo/local_manifests
-curl -fsSL https://raw.githubusercontent.com/really-yash/android_device_realme_RE5C86L1/android-15.0/tools/realme.xml -o .repo/local_manifests/realme.xml
+curl -fsSL https://raw.githubusercontent.com/really-yash/android_device_realme_RE5C86L1/lineage-22.2/tools/realme.xml -o .repo/local_manifests/realme.xml
 repo sync -c -j4
 ```
 
 ## Build and validate
 
-Use Python 3.9+, GNU Make and the lz4 CLI. Choose one model per invocation. The P1 input is a full .940 OTA ZIP or payload.bin. The Narzo input is the .940 EX01 factory ZIP containing IMAGES/. Keep all eight images from the same release together. If you already have extracted images, set the images path and skip the extraction command.
+Use Git LFS, Python 3.9+, GNU Make and the lz4 CLI. Choose one model per invocation. The P1 input is a full .940 OTA ZIP or payload.bin. The Narzo input is the .940 EX01 factory ZIP containing IMAGES/. Keep all eight images from the same release together. If you already have extracted images, set the images path and skip the extraction command.
 
 ~~~sh
 model=RMX3869  # RMX3870 for the P1
@@ -46,4 +48,6 @@ The script builds the boot chain first. It checks the kernel, DTB, DTBO table, f
 
 GitHub Actions checks source configuration and fixtures only. A reference repack using stock fragments can validate geometry but cannot demonstrate that newly compiled AOSP boots. Display, modem, cameras, fingerprint, encryption and hardware boot still need device testing.
 
-This tree uses public development keys. Super and super_empty generation are disabled. The framework-only A/B list does not define a complete upgrade. The P1 OTA allocates just 3,866,624 bytes to product. Real partition sizes, snapshot space, AVB acceptance and the ten my_* partitions must be accounted for before OTA packaging. No flash or sideload procedure is supported yet.
+The build helper targets a development-key partial A/B OTA for the selected .940 base. It includes system, system_ext, product, boot, init_boot, vendor_boot, dtbo and the three vbmeta images. It leaves vendor, ODM, the DLKM partitions and the ten OEM logical partitions out of the payload. Do not use a full OTA or super image. The helper checks ZIP integrity, the payload digest, partition names and build identity. These checks cannot establish available snapshot space, bootloader acceptance or device safety.
+
+The two models report the same device name. Keep the model-specific output directories separate. Use the ZIP only for development inspection pending hardware validation.

@@ -24,23 +24,25 @@ make -f "$device/tools/check.mk" MODEL="$model"
 
 # These products have the same TARGET_DEVICE. Never reuse the other model's out.
 export OUT_DIR="out-los-$model"
+jobs=${BUILD_JOBS:-12}
 source build/envsetup.sh
 lunch "lineage_$model-bp1a-userdebug"
-m -j12 nothing
-m -j12 fsck.erofs
+m -j"$jobs" nothing
+m -j"$jobs" fsck.erofs
 python3 "$device/tools/matrix.py" --model "$model" --images "$vendor/proprietary/$model" --fsck "$ANDROID_HOST_OUT/bin/fsck.erofs"
-m -j12 bootimage initbootimage vendorbootimage "$OUT_DIR/target/product/RE5C86L1/dtbo.img"
+m -j"$jobs" bootimage initbootimage vendorbootimage "$OUT_DIR/target/product/RE5C86L1/dtbo.img"
 python3 "$device/tools/boot.py" --check "$ANDROID_PRODUCT_OUT" --model "$model"
-m -j12 systemimage systemextimage productimage vendorimage odmimage \
+m -j"$jobs" systemimage systemextimage productimage vendorimage odmimage \
     vendor_dlkmimage odm_dlkmimage system_dlkmimage vbmetaimage \
     avbtool checkvintf secilc fsck.erofs apexd_host
 host="$ANDROID_HOST_OUT/bin"
 "$host/avbtool" verify_image --image "$ANDROID_PRODUCT_OUT/vbmeta.img" \
     --key external/avb/test/data/testkey_rsa2048.pem --follow_chain_partitions
 python3 "$device/tools/compat.py" --out "$ANDROID_PRODUCT_OUT" --host-bin "$host"
-m -j12 partialotapackage
+m -j"$jobs" partialotapackage
 zip="$ANDROID_PRODUCT_OUT/lineage_$model-partial-ota.zip"
 test -s "$zip"
 unzip -tq "$zip"
+python3 "$device/tools/check-ota.py" "$zip" "$model"
 sha256sum "$zip" | tee "$zip.sha256"
 echo "Experimental LineageOS 22.2 build for $model by Yash. Hardware boot is untested."
