@@ -14,6 +14,12 @@ test -f build/envsetup.sh && test -f "$device/BoardConfig.mk" || {
     exit 2
 }
 test -f "$images/vendor_boot.img" || { echo "Missing stock images directory." >&2; exit 2; }
+# Connect device-private CIL to the regular Android policy compiler once.
+hook="$PWD/$device/tools/system_ext_cil.patch"
+if ! git -C system/sepolicy apply --reverse --check "$hook" 2>/dev/null; then
+    git -C system/sepolicy apply --check "$hook"
+    git -C system/sepolicy apply "$hook"
+fi
 python3 "$device-kernel/import-kernel.py" --model "$model" --images "$images"
 python3 "$device/tools/boot.py" --extract "$images/vendor_boot.img"
 if [[ ! -d "$vendor/proprietary/$model" ]]; then

@@ -1,0 +1,12 @@
+diff --git a/Android.bp b/Android.bp
+index 558810c..b6ca29e 100644
+--- a/Android.bp
++++ b/Android.bp
+@@ -327,6 +327,7 @@ se_policy_conf {
+ se_policy_cil {
+     name: "system_ext_sepolicy.cil",
+     src: ":system_ext_sepolicy.conf",
++    additional_cil_files: [":sepolicy_technical_debt{.system_ext_private}"],
+     system_ext_specific: true,
+     filter_out: [":plat_sepolicy.cil"],
+     remove_line_marker: true,

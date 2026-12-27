@@ -24,6 +24,8 @@ repo sync -c -j4
 
 ## Build and validate
 
+The build helper applies a one-line hook to `system/sepolicy/Android.bp` in the local checkout. It includes device-private CIL restrictions in `system_ext`. The stock .940 image stays intact and the combined policy must pass neverallow checks. The restrictions affect debug sockets, watchdog tracing, two OEM service lookups and the virtual face sensor. Check radio and IMS on hardware. To undo the build hook after finishing, run `git -C system/sepolicy apply -R "$PWD/device/realme/RE5C86L1/tools/system_ext_cil.patch"`.
+
 Use Git LFS, Python 3.9+, GNU Make and the lz4 CLI. Choose one model per invocation. The P1 input is a full .940 OTA ZIP or payload.bin. The Narzo input is the .940 EX01 factory ZIP containing IMAGES/. Keep all eight images from the same release together. If you already have extracted images, set the images path and skip the extraction command.
 
 ~~~sh

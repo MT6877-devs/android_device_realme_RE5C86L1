@@ -1,0 +1,10 @@
+(optional realme_940_device
+    (deny mtk_hal_audio su (tcp_socket (read write accept getopt)))
+    (deny mtk_hal_c2 su (tcp_socket (read write accept getopt)))
+    (deny mediacodec su (tcp_socket (read write accept getopt)))
+    (deny llkd mobicore_app (process (ptrace)))
+    (deny dumpstate hal_secure_element_extend_service (service_manager (find)))
+    (deny radio hal_oplus_rpmh_aidl_service (service_manager (find)))
+    (deny virtual_face face_vendor_data_file (file (ioctl read write create getattr setattr lock append map unlink rename open watch watch_reads)))
+    (deny virtual_face face_vendor_data_file (dir (ioctl read write getattr lock open watch watch_reads add_name remove_name search)))
+)

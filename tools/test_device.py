@@ -87,14 +87,19 @@ class DeviceTests(unittest.TestCase):
                     <version>2</version><fqname>IRadio/slot1</fqname>
                     <interface><name>IRadio</name><instance>slot2</instance></interface>
                   </hal>
+                  <hal format="aidl"><name>android.hardware.radio.sim</name>
+                    <version>3</version><fqname>IRadioSim/imsSlot1</fqname>
+                    <fqname>IRadioSim/slot1</fqname><fqname>IRadioSim/other</fqname>
+                  </hal>
                   <hal format="aidl"><name>android.hardware.boot</name>
                     <fqname>IBootControl/default</fqname>
                   </hal>
                 </manifest>""")
             generated = ElementTree.fromstring(matrix.extension([root]))
-            self.assertEqual(len(generated.findall("hal")), 1)
-            self.assertEqual(generated.findtext("hal/version"), "2")
-            self.assertEqual([e.text for e in generated.iter("instance")], ["slot1", "slot2"])
+            instances = {h.findtext("name"): (h.findtext("version"), [i.text for i in h.iter("instance")])
+                         for h in generated.findall("hal")}
+            self.assertEqual(instances, {"android.hardware.radio.sim": ("3", ["imsSlot1"]),
+                                         "vendor.example.radio": ("2", ["slot1", "slot2"])})
 
     def test_module_contract(self):
         # Run the real board rules even when the proprietary projects are empty.
