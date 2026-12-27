@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: Apache-2.0
 # Realme P1 5G / Narzo 70 5G, Android 15 .940 firmware.
 
-REALME_MODEL := $(patsubst aosp_%,%,$(TARGET_PRODUCT))
+REALME_MODEL := $(patsubst lineage_%,%,$(TARGET_PRODUCT))
 DEVICE_PATH := device/realme/RE5C86L1
 REALME_KERNEL_PATH := device/realme/RE5C86L1-kernel/$(REALME_MODEL)
 
@@ -58,6 +58,7 @@ BOARD_SUPER_PARTITION_GROUPS := main
 BOARD_MAIN_SIZE := 15028191232
 BOARD_MAIN_PARTITION_LIST := system system_ext product vendor odm system_dlkm vendor_dlkm odm_dlkm
 
+BOARD_PARTIAL_OTA_UPDATE_PARTITIONS_LIST := $(AB_OTA_PARTITIONS)
 BOARD_USES_METADATA_PARTITION := true
 TARGET_USERIMAGES_USE_EXT4 := true
 TARGET_USERIMAGES_USE_F2FS := true

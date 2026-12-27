@@ -5,13 +5,13 @@ SRC_TARGET_DIR := build/make/target
 TARGET_COPY_OUT_VENDOR_RAMDISK := vendor_ramdisk
 TARGET_COPY_OUT_RECOVERY := recovery
 TARGET_BUILD_VARIANT := userdebug
-TARGET_PRODUCT := aosp_$(MODEL)
+TARGET_PRODUCT := lineage_$(MODEL)
 include $(LOCAL_DIR)/AndroidProducts.mk
 
 ifneq ($(filter $(LOCAL_DIR)/$(TARGET_PRODUCT).mk,$(PRODUCT_MAKEFILES)),$(LOCAL_DIR)/$(TARGET_PRODUCT).mk)
 $(error Missing product)
 endif
-ifneq ($(filter $(TARGET_PRODUCT)-aosp_current-userdebug,$(COMMON_LUNCH_CHOICES)),$(TARGET_PRODUCT)-aosp_current-userdebug)
+ifneq ($(filter $(TARGET_PRODUCT)-bp1a-userdebug,$(COMMON_LUNCH_CHOICES)),$(TARGET_PRODUCT)-bp1a-userdebug)
 $(error Missing lunch combo)
 endif
 # Evaluate the local inheritance only. Check platform paths if available.
@@ -32,7 +32,7 @@ verify:
 	@for p in $(BOARD_MAIN_PARTITION_LIST); do grep -q "^$$p /$$p erofs ro .*slotselect.*logical" $(TARGET_RECOVERY_FSTAB) || exit 1; done
 	@test "$(words $(filter %/fstab.mt6877,$(PRODUCT_COPY_FILES)))" = 1
 	@test -z "$(filter %.ko,$(PRODUCT_COPY_FILES))"
-	@test "$(words $(filter %/generic_ramdisk.mk %/base_vendor.mk %/compression.mk,$(check_inherits)))" = 3
+	@test "$(words $(filter %/generic_ramdisk.mk %/full_base_telephony.mk %/compression.mk,$(check_inherits)))" = 3
 	@test "$(words $(filter android.hardware.boot-service.mtk_recovery android.hardware.health-service.example_recovery fastbootd update_engine_sideload,$(PRODUCT_PACKAGES)))" = 4
 	@test "$(BOARD_DO_NOT_STRIP_VENDOR_RAMDISK_MODULES)" = true
 	@test "$(words $(sort $(BOARD_ROOT_EXTRA_FOLDERS)))" = 10
