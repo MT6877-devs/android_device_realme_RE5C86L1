@@ -1,0 +1,31 @@
+// SPDX-License-Identifier: Apache-2.0
+soong_namespace {}
+
+cc_prebuilt_library_shared {
+    name: "libmtk_bsg",
+    recovery: true,
+    compile_multilib: "64",
+    srcs: ["proprietary/libmtk_bsg.so"],
+    strip: { none: true },
+    shared_libs: ["liblog"],
+}
+
+cc_prebuilt_binary {
+    name: "android.hardware.boot-service.mtk_recovery",
+    recovery: true,
+    compile_multilib: "64",
+    relative_install_path: "hw",
+    srcs: ["proprietary/android.hardware.boot-service.mtk_recovery"],
+    strip: { none: true },
+    shared_libs: [
+        "android.hardware.boot-V1-ndk",
+        "android.hardware.boot@1.1",
+        "libbase",
+        "libbinder_ndk",
+        "liblog",
+        "libmtk_bsg",
+        "libutils",
+    ],
+    init_rc: ["android.hardware.boot-service.mtk_recovery.rc"],
+    vintf_fragments: ["android.hardware.boot-service.mtk.xml"],
+}

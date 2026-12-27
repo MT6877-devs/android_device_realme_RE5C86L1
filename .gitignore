@@ -8,3 +8,5 @@ __pycache__/
 *.dtb
 /out/
 /inputs/
+/recovery/proprietary/
+/vintf/generated/

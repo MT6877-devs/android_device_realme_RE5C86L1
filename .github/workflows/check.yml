@@ -27,6 +27,9 @@ jobs:
           make -f device/realme/RE5C86L1/tools/check.mk MODEL=RMX3870
           make -f device/realme/RE5C86L1/tools/check.mk MODEL=RMX3869
           python3 device/realme/RE5C86L1/tools/extract-images.py --help
+          bash -n device/realme/RE5C86L1/tools/build.sh
+          python3 device/realme/RE5C86L1/tools/test_device.py
+          python3 device/realme/RE5C86L1/tools/compat.py --help
           python3 device/realme/RE5C86L1-kernel/import-kernel.py --help
           cd vendor/realme/RE5C86L1
           python3 -m unittest

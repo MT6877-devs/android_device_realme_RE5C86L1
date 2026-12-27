@@ -1,0 +1,12 @@
+# Empty root directories for the bind targets in the stock MediaTek fstab.
+# Match directories only, leaving the mounted volumes' own labels intact.
+/my_product      -d u:object_r:rootfs:s0
+/my_engineering  -d u:object_r:rootfs:s0
+/my_company      -d u:object_r:rootfs:s0
+/my_carrier      -d u:object_r:rootfs:s0
+/my_region       -d u:object_r:rootfs:s0
+/my_heytap       -d u:object_r:rootfs:s0
+/my_stock        -d u:object_r:rootfs:s0
+/my_preload      -d u:object_r:rootfs:s0
+/my_bigball      -d u:object_r:rootfs:s0
+/my_manifest     -d u:object_r:rootfs:s0

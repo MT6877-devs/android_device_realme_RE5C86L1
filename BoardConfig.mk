@@ -47,10 +47,8 @@ BOARD_MKBOOTIMG_ARGS := --header_version $(BOARD_BOOT_HEADER_VERSION) \
     --dtb_offset 0x07c80000
 BOARD_RAMDISK_USE_LZ4 := true
 
-BOARD_MOVE_RECOVERY_RESOURCES_TO_VENDOR_BOOT := true
-BOARD_INCLUDE_RECOVERY_RAMDISK_IN_VENDOR_BOOT := true
-BOARD_MOVE_GSI_AVB_KEYS_TO_VENDOR_BOOT := true
-TARGET_RECOVERY_FSTAB := $(DEVICE_PATH)/recovery.fstab
+include $(DEVICE_PATH)/configs/modules.mk
+include $(DEVICE_PATH)/recovery/BoardConfigRecovery.mk
 
 # These are the physical super size and the total stock main group limit.
 # Stock my_* partitions still occupy space. This subset is for individual
@@ -101,3 +99,15 @@ BOARD_AVB_VBMETA_VENDOR_KEY_PATH := $(BOARD_AVB_KEY_PATH)
 BOARD_AVB_VBMETA_VENDOR_ALGORITHM := $(BOARD_AVB_ALGORITHM)
 BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX := 0
 BOARD_AVB_VBMETA_VENDOR_ROLLBACK_INDEX_LOCATION := 4
+
+# Android's system root is read-only when vendor init binds the stock partitions.
+# Create only the mount points. The volumes remain owned by the installed ROM.
+BOARD_ROOT_EXTRA_FOLDERS += \
+    my_product my_engineering my_company my_carrier my_region \
+    my_heytap my_stock my_preload my_bigball my_manifest
+SYSTEM_EXT_PRIVATE_SEPOLICY_DIRS += $(DEVICE_PATH)/sepolicy/system_ext/private
+
+# Baseline OEM AIDL interfaces from P1 .940. The host helper generates the
+# selected model's complete extension from its vendor and DSDS ODM manifests.
+re5c_matrix := $(DEVICE_PATH)/vintf/generated/$(REALME_MODEL).xml
+DEVICE_FRAMEWORK_COMPATIBILITY_MATRIX_FILE := $(if $(wildcard $(re5c_matrix)),$(re5c_matrix),$(DEVICE_PATH)/vintf/framework_compatibility_matrix.xml)

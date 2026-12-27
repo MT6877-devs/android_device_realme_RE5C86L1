@@ -20,34 +20,30 @@ curl -fsSL https://raw.githubusercontent.com/really-yash/android_device_realme_R
 repo sync -c -j4
 ```
 
-Use the original P1 full OTA ZIP or payload.bin, or the Narzo .940 EX01 factory ZIP with IMAGES/. Choose the exact model before running these commands. If your images are already extracted, set `images` to their directory and skip the first Python command.
+## Build and validate
 
-```sh
-model=RMX3870
+Use Python 3.9+, GNU Make and the lz4 CLI. Choose one model per invocation. The P1 input is a full .940 OTA ZIP or payload.bin. The Narzo input is the .940 EX01 factory ZIP containing IMAGES/. Keep all eight images from the same release together. If you already have extracted images, set the images path and skip the extraction command.
+
+~~~sh
+model=RMX3869  # RMX3870 for the P1
 d=device/realme/RE5C86L1
-v=vendor/realme/RE5C86L1
 images="$HOME/realme-images/$model"
 python3 "$d/tools/extract-images.py" --model "$model" --archive /path/to/stock.zip --out "$images"
-python3 "$d-kernel/import-kernel.py" --model "$model" --images "$images"
-python3 "$v/import-vendor.py" --model "$model" --images "$images"
-make -f "$d/tools/check.mk" MODEL="$model"
-```
+bash "$d/tools/build.sh" "$model" "$images"
+~~~
 
-## First compile checks
+The script imports private files and uses a separate output directory per model. It configures AOSP, builds host tools and generates a per-model VINTF extension from the actual vendor and DSDS ODM manifests. The checked-in baseline describes 54 optional OEM AIDL HALs found in P1 firmware. Platform HALs remain governed by the Android framework matrices.
 
-Keep a separate output directory for each model. Stop on any error. CI only checks the local product definitions and import tools.
+The script builds the boot chain first. It checks the kernel, DTB, DTBO table, first-stage fstab, 227 unstripped drivers, the 214 normal and 211 recovery load entries, and both [vendor ramdisk fragments](https://source.android.com/docs/core/architecture/partitions/vendor-boot-partitions). It then builds the framework images and verifies AVB, combined SELinux policy and VINTF against the imported stock vendor and ODM. The latter checks need temporary space to unpack those images. Stop on any failure.
 
-```sh
-export OUT_DIR="out-$model"
-source build/envsetup.sh
-lunch "aosp_${model}-aosp_current-userdebug"
-m nothing
-m systemimage systemextimage productimage
-m initbootimage vendorbootimage
-```
+## Hardware scope
 
-## Before hardware testing
+- The [P1](https://www.realme.com/in/realme-p1-5g/specs) and [Narzo 70](https://www.realme.com/in/realme-narzo-70-5g/specs) use 1080 × 2400 AMOLED displays with a 120 Hz peak. The product overlay enables on-screen navigation and a 60 Hz default.
+- Recovery uses stock MTK boot control and its BSG library, AOSP health, fastbootd and update_engine_sideload. The recovery USB controller is taken from the P1 dump. Verify USB and slot reporting on both models before using these services.
+- Stock partitions still provide Android hardware services, firmware, audio policy, radio configuration and vendor SELinux policy. The tree creates the ten OEM bind mount points without rebuilding their contents.
 
-- Inspect the generated [v4 vendor_boot](https://source.android.com/docs/core/architecture/partitions/vendor-boot-partitions) for platform and recovery fragments, DTB, 227 platform modules, load order and 64 MiB limit. The platform ramdisk is repacked by AOSP.
-- Validate stock VINTF, SELinux, MediaTek boot control, USB recovery and the AVB chain. The tree uses public development keys. No OEM signature is implied.
-- Preserve all ten factory `my_*` logical partitions. The stock P1 OTA assigns only 3,866,624 bytes to product. Check space and snapshot metadata before designing an OTA. Super and super_empty builds are disabled. The A/B partition list covers only framework images and vbmeta_system. There is no supported sideload package.
+## Limits
+
+GitHub Actions checks source configuration and fixtures only. A reference repack using stock fragments can validate geometry but cannot demonstrate that newly compiled AOSP boots. Display, modem, cameras, fingerprint, encryption and hardware boot still need device testing.
+
+This tree uses public development keys. Super and super_empty generation are disabled. The framework-only A/B list does not define a complete upgrade. The P1 OTA allocates just 3,866,624 bytes to product. Real partition sizes, snapshot space, AVB acceptance and the ten my_* partitions must be accounted for before OTA packaging. No flash or sideload procedure is supported yet.
