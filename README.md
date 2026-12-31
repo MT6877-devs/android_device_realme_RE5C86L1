@@ -9,7 +9,7 @@ Unified LineageOS 22.2 (Android 15) device tree producing a **single `lineage_RE
 | Realme P1 5G | RMX3870 | `23709` | `RMX3870IN` | `lineage_RE5C86L1-bp1a-userdebug` |
 | Realme Narzo 70 5G | RMX3869 | `23707` | `RMX3869IN` | `lineage_RE5C86L1-bp1a-userdebug` |
 
-Why one ZIP is safe for both on `.940`: `boot.img`, pristine `init_boot.img`, `vendor_boot.img`, `mt6877.dtb`, the 22-entry DTBO table, `platform.cpio.lz4`, `fstab.mt6877`, all three `vbmeta` images (rollback index `0`, locations `2/3/4`), and expanded DLKMs are byte-for-byte identical across both phones. **Only the 256-byte MTK `cert2` signature trailer inside `dtbo.img` differs** (and stock `dtbo` is not AVB-chained in `vbmeta`), so **`dtbo` is omitted from the unified build and partial OTA**. Each phone retains its own stock `.940` `dtbo`, `vendor`, `odm`, `*_dlkm`, and ten `my_*` volumes untouched. At boot, `libinit/init_re5c86l1.cpp` (wired via LineageOS 22.2's `soong_config_set,libinit,vendor_init_lib`) sets model/name/market props from `ro.boot.prjname` while preserving `ro.product.device=RE5C86L1`. The [kernel companion](https://github.com/really-yash/android_device_realme_RE5C86L1-kernel) imports the .940 kernel and first-stage modules. Its source manifest pins Realme's older 6.6.30 release for comparison with the shipped 6.6.82 kernel. The [vendor companion](https://github.com/really-yash/android_vendor_realme_RE5C86L1) imports stock vendor, ODM and all three DLKM images. Keep these files private.
+Why one ZIP is safe for both on `.940`: `boot.img`, pristine `init_boot.img`, `vendor_boot.img`, `mt6877.dtb`, the 22-entry DTBO table, `platform.cpio.lz4`, `fstab.mt6877`, all three `vbmeta` images (rollback index `0`, locations `2/3/4`), and expanded DLKMs are byte-for-byte identical across both phones. **Only the 256-byte MTK `cert2` signature trailer inside `dtbo.img` differs** (and stock `dtbo` is not AVB-chained in `vbmeta`), so **`dtbo` is omitted from the unified build and partial OTA**. Each phone retains its own stock `.940` `dtbo`, `vendor`, `odm`, `*_dlkm`, and ten `my_*` volumes untouched. At boot, `libinit/init_re5c86l1.cpp` (wired via LineageOS 22.2's `soong_config_set,libinit,vendor_init_lib`) sets model/name/market props from `ro.boot.prjname` while preserving `ro.product.device=RE5C86L1`. The [kernel companion](https://github.com/MT6877-devs/android_device_realme_RE5C86L1-kernel) imports the .940 kernel and first-stage modules. Its source manifest pins Realme's older 6.6.30 release for comparison with the shipped 6.6.82 kernel. The [vendor companion](https://github.com/MT6877-devs/android_vendor_realme_RE5C86L1) imports stock vendor, ODM and all three DLKM images. Keep these files private.
 
 ## Prepare sources
 
@@ -18,7 +18,7 @@ Use an [AOSP Linux build host](https://source.android.com/docs/setup/start/requi
 ```sh
 repo init -u https://github.com/LineageOS/android.git -b lineage-22.2 --depth=1 --git-lfs
 mkdir -p .repo/local_manifests
-curl -fsSL https://raw.githubusercontent.com/really-yash/android_device_realme_RE5C86L1/lineage-22.2/tools/realme.xml -o .repo/local_manifests/realme.xml
+curl -fsSL https://raw.githubusercontent.com/MT6877-devs/android_device_realme_RE5C86L1/lineage-22.2/tools/realme.xml -o .repo/local_manifests/realme.xml
 repo sync -c -j4
 ```
 

@@ -12,13 +12,13 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: really-yash/android_vendor_realme_RE5C86L1
+          repository: MT6877-devs/android_vendor_realme_RE5C86L1
           ref: 0b9d31f1e20bafe5609db7476fcb26b01adadf50
           path: vendor/realme/RE5C86L1
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          repository: really-yash/android_device_realme_RE5C86L1-kernel
+          repository: MT6877-devs/android_device_realme_RE5C86L1-kernel
           ref: 5f7ec4bd862e9eb0456d53bee35152fb9159d91e
           path: device/realme/RE5C86L1-kernel
           persist-credentials: false
