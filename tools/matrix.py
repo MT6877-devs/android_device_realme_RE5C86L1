@@ -61,7 +61,7 @@ def extension(roots):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", choices=MODELS, required=True)
+    parser.add_argument("--model", choices=(*MODELS, "RE5C86L1"), required=True)
     parser.add_argument("--images", type=Path, required=True)
     parser.add_argument("--fsck", required=True)
     args = parser.parse_args()

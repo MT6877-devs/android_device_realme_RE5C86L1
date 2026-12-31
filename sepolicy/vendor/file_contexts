@@ -1,0 +1,4 @@
+# RE5C86L1 MT6877 recovery and boot-control device labels (matched to stock vendor_file_contexts).
+/dev/block/by-name/misc     u:object_r:misc_block_device:s0
+/dev/block/by-name/metadata u:object_r:metadata_block_device:s0
+/dev/ufs-bsg0               u:object_r:vendor_re5c86l1_bsg_device:s0

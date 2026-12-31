@@ -1,0 +1,8 @@
+# MediaTek UFS BSG access required by android.hardware.boot-service.mtk_recovery.
+# Keep the type unconditional; scope allowances strictly to recovery policy.
+type vendor_re5c86l1_bsg_device, dev_type;
+
+recovery_only(`
+    allow hal_bootctl_default vendor_re5c86l1_bsg_device:chr_file { open read write getattr ioctl };
+    allow hal_bootctl_default self:capability sys_rawio;
+')

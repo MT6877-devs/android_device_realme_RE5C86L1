@@ -10,6 +10,7 @@ from xml.etree import ElementTree
 
 import boot
 import matrix
+import preflight
 
 
 def fragment_image():
@@ -74,9 +75,18 @@ class DeviceTests(unittest.TestCase):
 
     def test_matrix_respects_framework_and_sku(self):
         base = ElementTree.parse(boot.ROOT/"vintf/framework_compatibility_matrix.xml")
-        self.assertEqual(len(base.findall("hal")), 54)
-        self.assertTrue(all(h.get("optional") == "true" and
-                            h.findtext("name").startswith("vendor.") for h in base.findall("hal")))
+        hals = base.findall("hal")
+        vendor_hals = [h for h in hals if h.findtext("name").startswith("vendor.")]
+        realme_hals = [h for h in hals if not h.findtext("name").startswith("vendor.")]
+        self.assertEqual(len(vendor_hals), 54)
+        self.assertEqual(len(realme_hals), len(matrix.REALME_INSTANCES))
+        self.assertTrue(all(h.get("optional") == "true" for h in hals))
+        found_realme = {}
+        for h in realme_hals:
+            iface = h.find("interface")
+            key = (h.findtext("name"), int(h.findtext("version")), iface.findtext("name"))
+            found_realme[key] = {i.text for i in iface.findall("instance")}
+        self.assertEqual(found_realme, matrix.REALME_INSTANCES)
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             d = root/"etc/vintf"
@@ -132,6 +142,83 @@ class DeviceTests(unittest.TestCase):
                 bad = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
                 self.assertNotEqual(bad.returncode, 0)
                 self.assertIn("missing", bad.stderr)
+
+    def test_rejects_unknown_model_and_checks_sepolicy(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            device = root/"device/realme/RE5C86L1"
+            device.parent.mkdir(parents=True)
+            device.symlink_to(boot.ROOT, target_is_directory=True)
+            vendor = root/"vendor/realme/RE5C86L1"
+            vendor.mkdir(parents=True)
+            (vendor/"BoardConfigVendor.mk").write_text(
+                "BOARD_PREBUILT_VENDORIMAGE := vendor/realme/RE5C86L1/proprietary/$(REALME_MODEL)/vendor.img\n")
+            bad = subprocess.run(
+                ["make", "-f", str(device/"tools/check.mk"), "MODEL=RMX9999"],
+                cwd=root, capture_output=True, text=True)
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn("Unsupported REALME_BASE_MODEL", bad.stderr)
+            bad_bc = subprocess.run(
+                ["make", "-f", str(device/"BoardConfig.mk"), "TARGET_PRODUCT=lineage_RMX9999"],
+                cwd=root, capture_output=True, text=True)
+            self.assertNotEqual(bad_bc.returncode, 0)
+            self.assertIn("Unsupported TARGET_PRODUCT", bad_bc.stderr)
+        fc = (boot.ROOT/"sepolicy/vendor/file_contexts").read_text()
+        self.assertIn("/dev/block/by-name/misc", fc)
+        self.assertIn("/dev/block/by-name/metadata", fc)
+        self.assertIn("/dev/ufs-bsg0", fc)
+        te = (boot.ROOT/"sepolicy/vendor/hal_bootctl_default.te").read_text()
+        self.assertIn("type vendor_re5c86l1_bsg_device, dev_type;", te)
+        self.assertIn("recovery_only(", te)
+        self.assertIn("sys_rawio", te)
+        libinit = (boot.ROOT/"libinit/init_re5c86l1.cpp").read_text()
+        self.assertIn('"23709", "RMX3870"', libinit)
+        self.assertIn('"23707", "RMX3869"', libinit)
+        self.assertIn("ro.boot.prjname", libinit)
+
+    def test_preflight_model_and_firmware_guards(self):
+        base = {
+            "ro.product.device": "RE5C86L1",
+            "ro.boot.prjname": "23709",
+            "ro.product.model": "RMX3870",
+            "ro.vendor.build.version.incremental": "1762018389218",
+            "ro.vendor.build.security_patch": preflight.EXPECTED_VENDOR_PATCH,
+            "ro.boot.flash.locked": "0",
+            "ro.boot.vbmeta.device_state": "unlocked",
+            "ro.boot.slot_suffix": "_b",
+        }
+        errs, warns = preflight.evaluate("RMX3870", base)
+        self.assertEqual((errs, warns), ([], []))
+        # Live getprop overlays my_manifest incremental onto the same property.
+        live = dict(base, **{
+            "ro.vendor.build.version.incremental": "U.R4T2.20a2fcf_14a36",
+            "ro.build.display.id": "RMX3870_15.0.0.940(EX01)",
+        })
+        self.assertEqual(preflight.evaluate("RMX3870", live), ([], []))
+        # Narzo 70 5G happy path.
+        narzo = dict(live, **{
+            "ro.boot.prjname": "23707",
+            "ro.product.model": "RMX3869",
+            "ro.build.display.id": "RMX3869_15.0.0.940(EX01)",
+        })
+        self.assertEqual(preflight.evaluate("RMX3869", narzo), ([], []))
+        # Unified RE5C86L1 mode accepts both prjnames and rejects unknown ones.
+        self.assertEqual(preflight.evaluate("RE5C86L1", live), ([], []))
+        self.assertEqual(preflight.evaluate("RE5C86L1", narzo), ([], []))
+        unknown = dict(live, **{"ro.boot.prjname": "99999"})
+        errs, _ = preflight.evaluate("RE5C86L1", unknown)
+        self.assertTrue(any("99999" in e for e in errs))
+        # Cross-model prjname must fail clearly.
+        errs, _ = preflight.evaluate("RMX3869", base)
+        self.assertTrue(any("RMX3870" in e and "DO NOT cross-flash" in e for e in errs))
+        # Wrong vendor base must fail.
+        wrong_fw = dict(base, **{"ro.vendor.build.version.incremental": "9999999999"})
+        errs, _ = preflight.evaluate("RMX3870", wrong_fw)
+        self.assertTrue(any("incremental" in e for e in errs))
+        # Locked bootloader must fail.
+        locked = dict(base, **{"ro.boot.flash.locked": "1", "ro.boot.vbmeta.device_state": "locked"})
+        errs, _ = preflight.evaluate("RMX3870", locked)
+        self.assertTrue(any("locked" in e for e in errs))
 
 
 if __name__ == "__main__":
